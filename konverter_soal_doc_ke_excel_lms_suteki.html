@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Konverter Soal DOC ke Excel (LMS Suteki)</title>
+
+  <!-- JSZip untuk membaca struktur XML di dalam file .docx -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <!-- SheetJS (xlsx) untuk membuat dan mengunduh file Excel .xlsx -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+
+  <style>
+    /* =====================================================================
+       CSS INTERNAL MODERN - MANDIRI TANPA KETERGANTUNGAN TAILWIND CDN
+       ===================================================================== */
+    :root {
+      --bg-page: #f4f6fb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --red-border: #fecaca;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 30px rgba(15, 23, 42, 0.16);
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 48%, #2563eb 100%);
+      color: #ffffff;
+      box-shadow: var(--shadow-md);
+      padding: 22px 16px;
+    }
+
+    .container {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .brand-subtitle {
+      font-size: 0.875rem;
+      color: #e0e7ff;
+      margin-top: 4px;
+    }
+
+    .header-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+    }
+
+    .dot-green {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      display: inline-block;
+    }
+
+    /* Main Layout */
+    .main {
+      flex: 1;
+      padding: 24px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.9fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 980px) {
+      .grid-top {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Buttons */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(79, 70, 229, 0.25);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn-soft-indigo {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #c7d2fe;
+    }
+
+    .btn-soft-indigo:hover:not(:disabled) {
+      background: #e0e7ff;
+    }
+
+    .btn-soft-blue {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: #bfdbfe;
+    }
+
+    .btn-soft-blue:hover:not(:disabled) {
+      background: #dbeafe;
+    }
+
+    .btn-soft-emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+    }
+
+    .btn-soft-emerald:hover:not(:disabled) {
+      background: #d1fae5;
+    }
+
+    .btn-soft-red {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: var(--red-border);
+    }
+
+    .btn-soft-red:hover:not(:disabled) {
+      background: #fee2e2;
+    }
+
+    .btn-icon-del {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 10px;
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid var(--red-border);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+
+    .btn-icon-del:hover {
+      background: #fee2e2;
+    }
+
+    /* Dropzone */
+    .drop-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px 18px;
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--bg-subtle);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      min-height: 205px;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .drop-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: #e0e7ff;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .drop-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .drop-desc {
+      font-size: 0.8125rem;
+      color: var(--text-light);
+      margin-top: 6px;
+      max-width: 540px;
+    }
+
+    .drop-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .tag-emerald {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+    }
+
+    .tag-indigo {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #c7d2fe;
+    }
+
+    .tag-amber {
+      background: var(--amber-soft);
+      color: #92400e;
+      border: 1px solid var(--amber-border);
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      margin-top: 4px;
+    }
+
+    /* Controls / Checkboxes */
+    .control-group {
+      margin-bottom: 12px;
+    }
+
+    .control-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .select-control {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+    }
+
+    .select-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .option-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .option-item:hover {
+      border-color: #a5b4fc;
+    }
+
+    .option-item input[type="checkbox"] {
+      margin-top: 2px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .option-title {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .option-desc {
+      font-size: 0.74rem;
+      color: var(--text-light);
+      margin-top: 2px;
+    }
+
+    .dot-red {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #dc2626;
+      display: inline-block;
+    }
+
+    .hl-chip {
+      background: #fde047;
+      color: #0f172a;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* Status Banner */
+    .status-banner {
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-banner.info {
+      background: var(--blue-soft);
+      border-color: #bfdbfe;
+      color: #1e40af;
+    }
+
+    .status-banner.success {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: #065f46;
+    }
+
+    .status-banner.warning {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: #92400e;
+    }
+
+    .status-banner.error {
+      background: var(--red-soft);
+      border-color: var(--red-border);
+      color: #991b1b;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .stat-box.emerald {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+
+    .stat-box.amber {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #e0e7ff;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stat-box.emerald .stat-icon {
+      background: #d1fae5;
+      color: var(--emerald);
+    }
+
+    .stat-box.amber .stat-icon {
+      background: #fef3c7;
+      color: var(--amber);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    /* Filter toggle */
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .filter-pill input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--amber);
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--amber-soft);
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Table */
+    .table-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .table-top {
+      padding: 20px 20px 0;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1220px;
+      font-size: 0.82rem;
+    }
+
+    thead th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    thead th.center {
+      text-align: center;
+    }
+
+    tbody td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      background: #fff;
+    }
+
+    tbody tr.row-warning td {
+      background: #fffdf5;
+    }
+
+    tbody tr:hover td {
+      background: #f8fafc;
+    }
+
+    tbody tr.row-warning:hover td {
+      background: #fef9e7;
+    }
+
+    .col-no {
+      width: 54px;
+      text-align: center;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding-top: 16px;
+    }
+
+    .col-soal {
+      min-width: 280px;
+    }
+
+    .col-kunci {
+      width: 122px;
+      text-align: center;
+    }
+
+    .col-opt {
+      min-width: 150px;
+    }
+
+    .col-aksi {
+      width: 58px;
+      text-align: center;
+      padding-top: 12px;
+    }
+
+    .cell-textarea,
+    .cell-select {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.8rem;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cell-textarea {
+      resize: vertical;
+      min-height: 64px;
+      line-height: 1.4;
+    }
+
+    .cell-textarea:focus,
+    .cell-select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    .cell-select {
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .cell-select.empty-key {
+      background: var(--amber-soft);
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .cell-select.has-key {
+      background: var(--emerald-soft);
+      border-color: #34d399;
+      color: #065f46;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 56px 20px !important;
+      color: var(--text-light);
+    }
+
+    .empty-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 8px;
+    }
+
+    .empty-desc {
+      font-size: 0.82rem;
+      margin-top: 4px;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      font-size: 0.82rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.2s ease-out;
+    }
+
+    .toast.success { border-left: 4px solid #10b981; }
+    .toast.warning { border-left: 4px solid #f59e0b; }
+    .toast.error   { border-left: 4px solid #ef4444; }
+    .toast.info    { border-left: 4px solid #6366f1; }
+
+    @keyframes slideIn {
+      from { transform: translateY(14px); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 900;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      max-width: 400px;
+      width: 100%;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .modal-desc {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      background: #fff;
+      padding: 14px 16px;
+      font-size: 0.78rem;
+      color: var(--text-light);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Konverter Soal DOC ke Excel (LMS Suteki)</h1>
+          <p class="brand-subtitle">
+            Konversi soal pilihan ganda dari Word (.docx) langsung di browser ke format <strong>Template Soal Pilihan.xlsx</strong> (Sheet: <code>Worksheet</code>).
+          </p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge-pill"><span class="dot-green"></span> 100% Client-Side</span>
+        <span class="badge-pill">Export: .xlsx &amp; Fallback .csv UTF-8</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container main">
+
+    <!-- Panel Atas -->
+    <section class="grid-top">
+      <!-- Upload & Sample Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="step-badge">1</span>
+            Unggah File Soal (.docx)
+          </h2>
+          <div class="btn-group">
+            <button id="btnSampleSuteki" type="button" class="btn btn-soft-indigo">
+              Muat Contoh Suteki (10 Soal)
+            </button>
+            <button id="btnSampleGcs" type="button" class="btn btn-soft-blue">
+              Muat Contoh GCS Vignette (5 Soal)
+            </button>
+            <button id="btnSampleUkom" type="button" class="btn btn-soft-emerald">
+              Muat Contoh Maternitas UKOM (5 Soal)
+            </button>
+          </div>
+        </div>
+
+        <label id="dropZone" for="fileInput" class="drop-zone">
+          <input id="fileInput" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <p class="drop-title">Tarik &amp; lepas file .docx di sini, atau klik untuk memilih</p>
+          <p class="drop-desc">
+            Mendukung <strong>Format 1 (List/Numbering)</strong>, <strong>Format 2 (Kasus Vignette + Tabel Kunci)</strong>, dan <strong>Format 3 (UKOM / Pembahasan Inline)</strong>.
+          </p>
+          <div class="drop-meta">
+            <span id="fileNameBadge" class="tag tag-emerald hidden"></span>
+            <span id="formatBadge" class="tag tag-indigo hidden"></span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Parser & Detection Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="step-badge">2</span>
+            Mode Parser &amp; Deteksi Kunci
+          </h2>
+        </div>
+
+        <div class="control-group">
+          <label for="parserMode" class="control-label">Mode Parser</label>
+          <select id="parserMode" class="select-control">
+            <option value="auto">Otomatis (Deteksi Cerdas)</option>
+            <option value="list">Format 1: List / Numbering (Teks Merah/Bold/Stabilo)</option>
+            <option value="vignette">Format 2: Kasus Vignette + Tabel Kunci Jawaban (&lt;w:tbl&gt;)</option>
+            <option value="ukom">Format 3: UKOM / Pembahasan Inline ("Jawaban :" / "Jawabannya :")</option>
+          </select>
+        </div>
+
+        <div class="option-list">
+          <label class="option-item">
+            <input id="detectRed" type="checkbox" checked />
+            <div>
+              <div class="option-title"><span class="dot-red"></span> Teks Berwarna Merah</div>
+              <div class="option-desc">Mendeteksi RGB merah (mis. <code>#FF0000</code>).</div>
+            </div>
+          </label>
+          <label class="option-item">
+            <input id="detectBold" type="checkbox" checked />
+            <div>
+              <div class="option-title"><strong>B</strong>&nbsp; Teks Tebal (Bold)</div>
+              <div class="option-desc">Fallback jika opsi benar dicetak tebal.</div>
+            </div>
+          </label>
+          <label class="option-item">
+            <input id="detectHighlight" type="checkbox" checked />
+            <div>
+              <div class="option-title"><span class="hl-chip">Ab</span> Stabilo / Highlight</div>
+              <div class="option-desc">Fallback dari warna sorotan Word.</div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="status-banner info hidden" role="status"></div>
+
+    <!-- Table Editor Card -->
+    <section class="card table-card">
+      <div class="table-top">
+        <!-- Ringkasan Statistik -->
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+                <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+              </svg>
+            </div>
+            <div>
+              <div class="stat-label">Total Soal</div>
+              <div id="statTotal" class="stat-value">0</div>
+            </div>
+          </div>
+
+          <div class="stat-box emerald">
+            <div class="stat-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </div>
+            <div>
+              <div class="stat-label">Kunci Terdeteksi</div>
+              <div id="statWithKey" class="stat-value">0</div>
+            </div>
+          </div>
+
+          <div class="stat-box amber">
+            <div class="stat-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <div>
+              <div class="stat-label">Perlu Dicek</div>
+              <div id="statEmptyKey" class="stat-value">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toolbar Aksi -->
+        <div class="toolbar">
+          <div class="btn-group">
+            <button id="btnAddRow" type="button" class="btn btn-secondary">
+              + Tambah Baris
+            </button>
+            <button id="btnClearAll" type="button" class="btn btn-soft-red">
+              Bersihkan Semua
+            </button>
+            <label id="filterLabel" class="filter-pill">
+              <input id="filterNeedCheck" type="checkbox" />
+              <span>Tampilkan yang Perlu Dicek saja</span>
+            </label>
+          </div>
+          <div class="btn-group">
+            <button id="btnExportCsv" type="button" class="btn btn-soft-emerald" disabled>
+              Download CSV (.csv)
+            </button>
+            <button id="btnExportExcel" type="button" class="btn btn-primary" disabled>
+              Download Template Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Editor Interaktif -->
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th class="center">NO*</th>
+              <th>SOAL*</th>
+              <th class="center">KUNCI*<br>(A/B/C/D/E/F)</th>
+              <th>PILIHAN A*</th>
+              <th>PILIHAN B*</th>
+              <th>PILIHAN C*</th>
+              <th>PILIHAN D</th>
+              <th>PILIHAN E</th>
+              <th>PILIHAN F</th>
+              <th class="center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr>
+              <td colspan="10" class="empty-state">
+                <p class="empty-title">Belum ada soal yang dimuat</p>
+                <p class="empty-desc">
+                  Unggah file <strong>.docx</strong> di atas atau klik salah satu tombol <strong>Muat Contoh</strong> untuk langsung mencoba.
+                </p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Konfirmasi Hapus Semua -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 class="modal-title">Bersihkan Semua Soal?</h3>
+      <p class="modal-desc">Semua baris soal yang sedang tampil pada tabel editor akan dihapus.</p>
+      <div class="modal-actions">
+        <button id="btnCancelClear" type="button" class="btn btn-secondary">Batal</button>
+        <button id="btnConfirmClear" type="button" class="btn btn-soft-red">Ya, Hapus Semua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notifikasi Toast -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Konverter Soal DOC ke Excel • Format LMS Suteki (<code>Template Soal Pilihan.xlsx</code>)</span>
+      <span>Data diproses langsung di browser Anda (tidak dikirim ke server)</span>
+    </div>
+  </footer>
+
+  <script>
+    /* =====================================================================
+       KONSTANTA & DATA CONTOH
+       ===================================================================== */
+    const OPTION_KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const EXCEL_HEADERS = [
+      'NO*',
+      'SOAL*',
+      'KUNCI* (A/B/C/D/E/F)',
+      'PILIHAN A*',
+      'PILIHAN B*',
+      'PILIHAN C*',
+      'PILIHAN D',
+      'PILIHAN E',
+      'PILIHAN F'
+    ];
+
+    let questions = [];
+
+    /* Contoh 1: 10 Soal Etika Tenaga Kesehatan (Kunci: A, B, A, B, D, A, D, B, C, B) */
+    const SAMPLE_SUTEKI = [
+      {
+        soal: 'Yang di maksud dengan tenaga kesehatan harus menyadari tentang nilai, sikap dan perasaan yang dimiliki terhadap keadaan pasien kemudian tenaga kesehatan mempunyai kesadaran mengenai sikap yang dimilikinya terhadap pasien sehingga mampu belajar untuk mengkomunikasikan secara tepat adalah ..',
+        kunci: 'A',
+        A: 'Keikhlasan (genuiness)',
+        B: 'Empati (empathy)',
+        C: 'Kehangatan (warmth)',
+        D: 'Memberi nasihat (Giving Advice)',
+        E: 'simpati (simpathy)',
+        F: ''
+      },
+      {
+        soal: 'Hal yang berkaitan dengan suatu bentuk perasaan pemahaman dan penerimaan tenaga kesehatan terhadap perasaan yang dialami oleh pasien dan kemampuan tenaga kesehatan dalam merasakan dunia pribadi pasien adalah',
+        kunci: 'B',
+        A: 'Keikhlasan (genuiness)',
+        B: 'Empati (empathy)',
+        C: 'Kehangatan (warmth)',
+        D: 'Memberi nasihat (Giving Advice)',
+        E: 'simpati (simpathy)',
+        F: ''
+      },
+      {
+        soal: 'Perasaan positif atau negatif atau keadaan mental yang selalu disiapkan, dipelajari, dan diatur melalui pengalaman, yang memberikan pengaruh khusus pada respon seseorang terhadap orang, obyek, dan keadaan.',
+        kunci: 'A',
+        A: 'Sikap',
+        B: 'Kehangatan',
+        C: 'Nasihat',
+        D: 'Keikhilasan',
+        E: 'Empati',
+        F: ''
+      },
+      {
+        soal: 'Perasaan yang larut dengan keadaan / kondisi pasien harus dihindari oleh tenaga kesehatan, merupakan sikap :',
+        kunci: 'B',
+        A: 'Empati',
+        B: 'Simpati',
+        C: 'Jujur',
+        D: 'Adil',
+        E: 'Ikhlas',
+        F: ''
+      },
+      {
+        soal: 'Kesalahan dalam melaksanakan tugas profesi, jika :',
+        kunci: 'D',
+        A: 'Melalaikan kewajiban',
+        B: 'Melakukan suatu hal yg seharusnya tidak boleh diperbuat baik mengingat sumpah profesi maupun sumpah jabatan',
+        C: 'Mengabaikan sesuatu yg seharusnya dilakukan',
+        D: 'Semua jawaban diatas BENAR',
+        E: '',
+        F: ''
+      },
+      {
+        soal: 'Usaha manusia dalam memakai akal budi dan daya pikirannya untuk memecahkan masalah hidup atau untuk suatu upaya agar menjadi baik, dinamakan :',
+        kunci: 'A',
+        A: 'Etika',
+        B: 'Norma',
+        C: 'Etiket',
+        D: 'Peraturan',
+        E: '',
+        F: ''
+      },
+      {
+        soal: 'Pada zaman modern seperti saat ini etika sangat diperlukan, dengan alasan dibawah ini, KECUALI:',
+        kunci: 'D',
+        A: 'Masyarakat semakin pluralistik',
+        B: 'Modernisasai',
+        C: 'Proses perubahan sosial budaya',
+        D: 'Tuntutan ekonomi semakin meningkat',
+        E: '',
+        F: ''
+      },
+      {
+        soal: 'tenaga kesehatan Q (40 tahun) dalam menjalankan tugasnya harus memberikan pelayanan yang terbaik untuk pasien dan tidak boleh merugikan pasien, hal ini sesuai dg prinsip etika yaitu :',
+        kunci: 'B',
+        A: 'Tidak merugikan (non-maleficience)',
+        B: 'Membawa kebaikan (beficence)',
+        C: 'Menjaga Kerahasiaan (Confidentiality)',
+        D: 'Otonomi Pasien (Autonomy of Pasien)',
+        E: '',
+        F: ''
+      },
+      {
+        soal: 'tenaga kesehatan O (35 tahun) bertemu dengan temannya di lift, temannya menanyakan kondisi keluarga yg saat ini sedang dirawat diruang rawat inap tempat tenaga kesehatan O bekerja, tenaga kesehatan O menganjurkan temannya untuk langsung menjenguk keluarga nya yang sedang sakit tersebut, perawat O melaksanakan prinsip etika yaitu..',
+        kunci: 'C',
+        A: 'Tidak merugikan (non-maleficience)',
+        B: 'Membawa kebaikan (beficence)',
+        C: 'Menjaga Kerahasiaan (Confidentiality)',
+        D: 'Otonomi Pasien (Autonomy of Pasien)',
+        E: '',
+        F: ''
+      },
+      {
+        soal: 'Tenaga kesehatan H (25 tahun) dalam memberikan perawatan pada pasien yang menjadi tanggung jawabnya di team 1 selalu bersikap sama dan tidak membeda-bedakan pasien berdasarkan agama, ras, status ekonomi ataupun yang lainnya, perawat H melaksanakan prinsip etika, yaitu',
+        kunci: 'B',
+        A: 'Otonomi pasien',
+        B: 'Adil',
+        C: 'Berkata benar',
+        D: 'Menghormati privacy',
+        E: '',
+        F: ''
+      }
+    ];
+
+    /* Contoh 2: 5 Soal Kasus GCS Vignette (Kunci: A, B, C, D, C) */
+    const SAMPLE_GCS = [
+      {
+        soal: 'Seorang laki-laki berusia 25 tahun dibawa ke IGD setelah mengalami kecelakaan lalu lintas. Saat dilakukan pemeriksaan, pasien membuka mata secara spontan, mampu menjawab pertanyaan dengan benar, mengenali orang, tempat, dan waktu, serta mampu mengikuti seluruh instruksi yang diberikan perawat.\nBerapakah nilai GCS dan tingkat kesadaran pasien tersebut?',
+        kunci: 'A',
+        A: 'GCS 15 (E4V5M6), compos mentis',
+        B: 'GCS 14 (E4V4M6), delirium',
+        C: 'GCS 13 (E3V4M6), apatis',
+        D: 'GCS 12 (E3V4M5), somnolen',
+        E: 'GCS 10 (E3V2M5), sopor',
+        F: ''
+      },
+      {
+        soal: 'Seorang perempuan berusia 30 tahun dirawat di IGD setelah mengalami benturan kepala. Saat pemeriksaan, pasien membuka mata secara spontan, tetapi tampak kurang memperhatikan lingkungan sekitar. Pasien menjawab pertanyaan dengan benar, tetapi membutuhkan waktu lebih lama dan terlihat tidak tertarik ketika diajak berkomunikasi. Pasien masih mampu mengikuti perintah perawat.\nBerapakah nilai GCS dan tingkat kesadaran pasien tersebut?',
+        kunci: 'B',
+        A: 'GCS 15 (E4V5M6), compos mentis',
+        B: 'GCS 14 (E4V5M5), apatis',
+        C: 'GCS 13 (E3V4M6), delirium',
+        D: 'GCS 12 (E3V4M5), somnolen',
+        E: 'GCS 10 (E2V4M4), sopor',
+        F: ''
+      },
+      {
+        soal: 'Seorang laki-laki berusia 40 tahun dibawa ke IGD setelah mengalami kecelakaan kerja. Pasien tampak gelisah, berbicara tidak terarah, sulit berkonsentrasi, dan tidak mengenali tempat dirinya dirawat. Pasien membuka mata secara spontan, memberikan jawaban yang tidak sesuai dengan pertanyaan, tetapi masih mampu mengikuti perintah sederhana.\nBerapakah nilai GCS dan gambaran tingkat kesadaran pasien tersebut?',
+        kunci: 'C',
+        A: 'GCS 15 (E4V5M6), compos mentis',
+        B: 'GCS 14 (E4V4M6), apatis',
+        C: 'GCS 13 (E4V3M6), delirium',
+        D: 'GCS 12 (E3V4M5), somnolen',
+        E: 'GCS 8 (E2V2M4), sopor',
+        F: ''
+      },
+      {
+        soal: 'Seorang laki-laki berusia 35 tahun mengalami cedera kepala akibat kecelakaan. Ketika perawat memanggil namanya, pasien tidak langsung membuka mata. Pasien baru membuka mata ketika diberikan rangsangan suara yang keras. Setelah dibangunkan, pasien dapat menjawab pertanyaan sederhana, tetapi kembali tertidur apabila rangsangan dihentikan. Pasien masih mampu mengikuti perintah sederhana.\nBerapakah nilai GCS dan tingkat kesadaran pasien tersebut?',
+        kunci: 'D',
+        A: 'GCS 15 (E4V5M6), compos mentis',
+        B: 'GCS 13 (E3V4M6), apatis',
+        C: 'GCS 12 (E3V3M6), delirium',
+        D: 'GCS 13 (E3V4M6), somnolen',
+        E: 'GCS 8 (E2V2M4), sopor',
+        F: ''
+      },
+      {
+        soal: 'Seorang laki-laki berusia 45 tahun dibawa ke IGD dalam kondisi penurunan kesadaran setelah mengalami trauma kepala berat. Pasien tidak membuka mata ketika dipanggil maupun diberikan rangsangan nyeri. Pasien tidak mengeluarkan suara dan tidak memberikan respons verbal. Ketika diberikan rangsangan nyeri, pasien menunjukkan gerakan ekstensi abnormal pada kedua ekstremitas atas.\nBerapakah nilai GCS dan tingkat kesadaran pasien tersebut?',
+        kunci: 'C',
+        A: 'GCS 8 (E2V2M4), sopor',
+        B: 'GCS 6 (E1V1M4), sopor',
+        C: 'GCS 5 (E1V1M3), koma',
+        D: 'GCS 4 (E1V1M2), koma',
+        E: 'GCS 3 (E1V1M1), koma',
+        F: ''
+      }
+    ];
+
+    /* Contoh 3: 5 Soal Maternitas UKOM (1 soal simulasi kunci di dalam gambar) */
+    const SAMPLE_UKOM = [
+      {
+        soal: 'Seorang Perempuan Usia 26 Tahun Post Partum Normal 2 Jam Yang Lalu. Dirawat Diruang Nifas Hasil Pengkajian Pasien Mengeluh Pusing Lemas Dan Telah Mengganti Pembalut Sebanyak 2 Kali, Wajah Tampak Pucat Tinggi Fundus 1 Jari Di Atas Pusat Dan Teraba Lunak. TD 100/80mmhg Frekuensi Nadi 90 X/Menit, Frekuensi Nafas 20x/Menit. Apakah Tindakan Keperawatan Yang Dilakukan?',
+        kunci: 'A',
+        A: 'Masasse Uteri',
+        B: 'Melakukan Tranfusi',
+        C: 'Observasi Pendarahan',
+        D: 'Anjuran Tirah Baring',
+        E: 'Atur Posisi',
+        F: ''
+      },
+      {
+        soal: 'Seorang Perempuan Berusia 28 Tahun G1P0A0 Datang Ke Poli KIA Diantar Suaminya Untuk Memeriksakan Kehamilannya. Hasil Pengkajian Didapatkan Usia Kehamilan Saat Ini 28 Minggu. HPHT 6 Oktober 2017, TD 120/80 Mmhg, Frekuensi Pernapasan 20x/Menit, Suhu 36,5C Dan Frekuensi Nadi 85x/Menit. Kapan Taksiran Persalinan Pada Kasus Diatas?',
+        kunci: 'D',
+        A: '13 Juni 2018',
+        B: '12 Juni 2018',
+        C: '11 Juni 2018',
+        D: '13 Juli 2018',
+        E: '12 Juli 2018',
+        F: ''
+      },
+      {
+        soal: 'Klien 27 tahun G1P0A0 mengeluh perut mulas. KU : baik, TD 120/80, N 84 x/menit, TFU 30 cm, VT pembukaan 5, penurunan kepala pada hodge, kandung kemih utuh. Berapa taksiran BB janin?',
+        kunci: 'D',
+        A: '3110 gram',
+        B: '2990 gram',
+        C: '2970 gram',
+        D: '2945 gram',
+        E: '3065 gram',
+        F: ''
+      },
+      {
+        soal: 'Seorang Ibu 28 Tahun Status Obstetri G2P0A1 Usia Kehamilan 36 Minggu Datang Ke Puskesmas Untuk Memeriksakan Kehamilannya. Perawat Akan Mendengarkan DJJ Bayi Menggunakan Leanec. Apakah Pemeriksaan Yang Dilakukan Perawat Sebelumnya, Untuk Mendengarkan DJJ Bayi?',
+        kunci: 'B',
+        A: 'Leopold I',
+        B: 'Leopold II',
+        C: 'Leopold III',
+        D: 'Leopold IV',
+        E: 'Pemeriksaan Vaginal Touche (VT)',
+        F: ''
+      },
+      {
+        soal: 'Perawat mengevaluasi kemampuan ibu dengan hepatitis B positif untuk memberikan susu botol dengan aman kepada BBL selama masa nifas di RS. Contoh tindakan apa yang tepat untuk menggambarkan pengetahuan ibu terkait resiko penularan penyakit pada BBL?',
+        kunci: '',
+        A: 'Ibu meminta jendela ditutup sebelum memberikan susu',
+        B: 'Ibu mengendong BBL secara tepat selama memberikan susu dan mengupayakan bayi sendawa',
+        C: 'Ibu memeriksa suhu susu formula sebelum memberikan ke bayinya',
+        D: 'Ibu mencuci dan mengeringkan tangan sebelum dan sesudah cebok serta meminta sarung tangan sebelum memberikan susu pada bayi',
+        E: '',
+        F: '',
+        note: 'Gambar terdeteksi — cek kunci'
+      }
+    ];
+
+    /* =====================================================================
+       REFERENSI ELEMEN DOM
+       ===================================================================== */
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileNameBadge = document.getElementById('fileNameBadge');
+    const formatBadge = document.getElementById('formatBadge');
+    const statusBanner = document.getElementById('statusBanner');
+    const tableBody = document.getElementById('tableBody');
+
+    const parserMode = document.getElementById('parserMode');
+    const detectRed = document.getElementById('detectRed');
+    const detectBold = document.getElementById('detectBold');
+    const detectHighlight = document.getElementById('detectHighlight');
+
+    const statTotal = document.getElementById('statTotal');
+    const statWithKey = document.getElementById('statWithKey');
+    const statEmptyKey = document.getElementById('statEmptyKey');
+
+    const filterNeedCheck = document.getElementById('filterNeedCheck');
+    const filterLabel = document.getElementById('filterLabel');
+
+    const btnSampleSuteki = document.getElementById('btnSampleSuteki');
+    const btnSampleGcs = document.getElementById('btnSampleGcs');
+    const btnSampleUkom = document.getElementById('btnSampleUkom');
+    const btnAddRow = document.getElementById('btnAddRow');
+    const btnClearAll = document.getElementById('btnClearAll');
+    const btnExportCsv = document.getElementById('btnExportCsv');
+    const btnExportExcel = document.getElementById('btnExportExcel');
+
+    const confirmModal = document.getElementById('confirmModal');
+    const btnCancelClear = document.getElementById('btnCancelClear');
+    const btnConfirmClear = document.getElementById('btnConfirmClear');
+    const toastContainer = document.getElementById('toastContainer');
+
+    /* =====================================================================
+       UTILITAS UI
+       ===================================================================== */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      toastContainer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 3200);
+    }
+
+    function showStatus(html, type = 'info') {
+      statusBanner.className = `status-banner ${type}`;
+      statusBanner.innerHTML = html;
+      statusBanner.classList.remove('hidden');
+    }
+
+    function isValidKey(kunci) {
+      return OPTION_KEYS.includes(String(kunci || '').toUpperCase());
+    }
+
+    /* =====================================================================
+       RENDER TABEL & STATISTIK
+       ===================================================================== */
+    function updateStats() {
+      const total = questions.length;
+      const withKey = questions.filter(q => isValidKey(q.kunci)).length;
+      const emptyKey = total - withKey;
+
+      statTotal.textContent = total;
+      statWithKey.textContent = withKey;
+      statEmptyKey.textContent = emptyKey;
+
+      btnExportExcel.disabled = total === 0;
+      btnExportCsv.disabled = total === 0;
+    }
+
+    function renderTable() {
+      updateStats();
+
+      const onlyNeedCheck = filterNeedCheck.checked;
+      filterLabel.classList.toggle('active', onlyNeedCheck);
+
+      if (questions.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="10" class="empty-state">
+              <p class="empty-title">Belum ada soal yang dimuat</p>
+              <p class="empty-desc">
+                Unggah file <strong>.docx</strong> di atas atau klik salah satu tombol <strong>Muat Contoh</strong> untuk langsung mencoba.
+              </p>
+            </td>
+          </tr>`;
+        return;
+      }
+
+      const visibleItems = questions
+        .map((q, idx) => ({ q, idx }))
+        .filter(({ q }) => !onlyNeedCheck || !isValidKey(q.kunci));
+
+      if (visibleItems.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="10" class="empty-state">
+              <p class="empty-title">Tidak ada soal yang perlu dicek</p>
+              <p class="empty-desc">Semua soal sudah memiliki kunci jawaban valid. Nonaktifkan filter untuk melihat seluruh soal.</p>
+            </td>
+          </tr>`;
+        return;
+      }
+
+      const rowsHtml = visibleItems.map(({ q, idx }) => {
+        const keyVal = (q.kunci || '').toUpperCase();
+        const valid = isValidKey(keyVal);
+        const keyClass = valid ? 'has-key' : 'empty-key';
+        const rowClass = valid ? '' : 'row-warning';
+
+        const keyOptions = ['<option value="">-- Pilih --</option>']
+          .concat(OPTION_KEYS.map(k => `<option value="${k}" ${keyVal === k ? 'selected' : ''}>${k}</option>`))
+          .join('');
+
+        const noteHtml = q.note && !valid
+          ? `<div class="tag tag-amber">${escapeHtml(q.note)}</div>`
+          : '';
+
+        return `
+          <tr class="${rowClass}">
+            <td class="col-no">${idx + 1}</td>
+            <td class="col-soal">
+              <textarea class="cell-textarea" data-idx="${idx}" data-field="soal" placeholder="Tulis pertanyaan soal...">${escapeHtml(q.soal)}</textarea>
+            </td>
+            <td class="col-kunci">
+              <select class="cell-select ${keyClass}" data-idx="${idx}" data-field="kunci">
+                ${keyOptions}
+              </select>
+              ${noteHtml}
+            </td>
+            ${OPTION_KEYS.map(k => `
+              <td class="col-opt">
+                <textarea class="cell-textarea" data-idx="${idx}" data-field="${k}" placeholder="Pilihan ${k}${['A','B','C'].includes(k) ? '*' : ''}">${escapeHtml(q[k])}</textarea>
+              </td>
+            `).join('')}
+            <td class="col-aksi">
+              <button type="button" class="btn-icon-del" data-del="${idx}" title="Hapus soal ini" aria-label="Hapus soal ${idx + 1}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tableBody.innerHTML = rowsHtml;
+    }
+
+    tableBody.addEventListener('input', (e) => {
+      const target = e.target;
+      const idx = target.getAttribute('data-idx');
+      const field = target.getAttribute('data-field');
+      if (idx === null || !field) return;
+      questions[parseInt(idx, 10)][field] = target.value;
+    });
+
+    tableBody.addEventListener('change', (e) => {
+      const target = e.target;
+      if (target.tagName !== 'SELECT') return;
+      const idx = target.getAttribute('data-idx');
+      const field = target.getAttribute('data-field');
+      if (idx === null || field !== 'kunci') return;
+
+      const i = parseInt(idx, 10);
+      const val = target.value.toUpperCase();
+      questions[i].kunci = val;
+      if (isValidKey(val)) questions[i].note = '';
+      renderTable();
+    });
+
+    tableBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-del]');
+      if (!btn) return;
+      const idx = parseInt(btn.getAttribute('data-del'), 10);
+      questions.splice(idx, 1);
+      renderTable();
+      showToast(`Soal nomor ${idx + 1} dihapus.`, 'info');
+    });
+
+    filterNeedCheck.addEventListener('change', renderTable);
+
+    /* =====================================================================
+       HELPER XML & PARSER .DOCX (FORMAT 1, FORMAT 2, FORMAT 3)
+       ===================================================================== */
+    function getEls(parent, localName) {
+      if (!parent) return [];
+      const list = parent.getElementsByTagNameNS('*', localName);
+      if (list && list.length > 0) return Array.from(list);
+      return Array.from(parent.getElementsByTagName('w:' + localName));
+    }
+
+    function getAttr(el, attrName) {
+      if (!el) return null;
+      return el.getAttribute('w:' + attrName) || el.getAttribute(attrName) || null;
+    }
+
+    function isRedHex(hex) {
+      if (!hex || hex.toLowerCase() === 'auto') return false;
+      const clean = hex.replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return (r >= 150 && r > g * 1.4 && r > b * 1.4) || (r >= 190 && g <= 95 && b <= 95);
+    }
+
+    function parseNumberingMap(numXmlText) {
+      const map = {};
+      if (!numXmlText) return map;
+      try {
+        const xml = new DOMParser().parseFromString(numXmlText, 'application/xml');
+        const abstractFormats = {};
+        getEls(xml, 'abstractNum').forEach(an => {
+          const id = getAttr(an, 'abstractNumId');
+          if (!id) return;
+          abstractFormats[id] = {};
+          getEls(an, 'lvl').forEach(lvl => {
+            const ilvl = getAttr(lvl, 'ilvl') || '0';
+            const numFmt = getEls(lvl, 'numFmt')[0];
+            if (numFmt) abstractFormats[id][ilvl] = getAttr(numFmt, 'val') || '';
+          });
+        });
+        getEls(xml, 'num').forEach(num => {
+          const numId = getAttr(num, 'numId');
+          const absRef = getEls(num, 'abstractNumId')[0];
+          const absId = absRef ? getAttr(absRef, 'val') : null;
+          if (numId && absId && abstractFormats[absId]) {
+            map[numId] = abstractFormats[absId];
+          }
+        });
+      } catch (_) {}
+      return map;
+    }
+
+    function extractParagraphInfo(pEl, numberingMap) {
+      const pPr = getEls(pEl, 'pPr')[0];
+      const numPr = pPr ? getEls(pPr, 'numPr')[0] : null;
+      let hasNumPr = false;
+      let numId = null;
+      let ilvl = null;
+      let numFmt = '';
+
+      if (numPr) {
+        hasNumPr = true;
+        const numIdEl = getEls(numPr, 'numId')[0];
+        const ilvlEl = getEls(numPr, 'ilvl')[0];
+        numId = numIdEl ? getAttr(numIdEl, 'val') : null;
+        ilvl = ilvlEl ? parseInt(getAttr(ilvlEl, 'val') || '0', 10) : 0;
+        if (numId && numberingMap[numId]) {
+          numFmt = numberingMap[numId][String(ilvl)] || '';
+        }
+      }
+
+      const runs = getEls(pEl, 'r');
+      let fullText = '';
+      let totalChars = 0;
+      let redChars = 0;
+      let boldChars = 0;
+      let hlChars = 0;
+
+      runs.forEach(r => {
+        const rText = getEls(r, 't').map(t => t.textContent || '').join('');
+        if (!rText) return;
+        fullText += rText;
+        const len = rText.trim().length;
+        if (len === 0) return;
+        totalChars += len;
+
+        const rPr = getEls(r, 'rPr')[0];
+        if (!rPr) return;
+
+        const colorEl = getEls(rPr, 'color')[0];
+        if (colorEl && isRedHex(getAttr(colorEl, 'val'))) {
+          redChars += len;
+        }
+
+        const boldEl = getEls(rPr, 'b')[0];
+        if (boldEl) {
+          const bVal = getAttr(boldEl, 'val');
+          if (bVal !== '0' && bVal !== 'false') boldChars += len;
+        }
+
+        const hlEl = getEls(rPr, 'highlight')[0];
+        const shdEl = getEls(rPr, 'shd')[0];
+        const hlVal = hlEl ? getAttr(hlEl, 'val') : '';
+        const shdFill = shdEl ? getAttr(shdEl, 'fill') : '';
+        if ((hlVal && hlVal !== 'none') || (shdFill && shdFill !== 'auto' && shdFill.toLowerCase() !== 'ffffff')) {
+          hlChars += len;
+        }
+      });
+
+      const text = fullText.replace(/\s+/g, ' ').trim();
+      const hasDrawing = getEls(pEl, 'drawing').length > 0 || getEls(pEl, 'pict').length > 0;
+
+      return {
+        text,
+        hasDrawing,
+        hasNumPr,
+        numId,
+        ilvl,
+        numFmt,
+        hasRed: redChars > 0,
+        isMostlyRed: totalChars > 0 && redChars / totalChars >= 0.45,
+        hasBold: boldChars > 0,
+        isMostlyBold: totalChars > 0 && boldChars / totalChars >= 0.7,
+        hasHighlight: hlChars > 0,
+        isMostlyHighlight: totalChars > 0 && hlChars / totalChars >= 0.45
+      };
+    }
+
+    function extractAnswerKeyFromTables(xmlDoc) {
+      const answerMap = {};
+      const tables = getEls(xmlDoc, 'tbl');
+
+      tables.forEach(tbl => {
+        const rows = getEls(tbl, 'tr');
+        if (rows.length < 2) return;
+
+        const readCells = (tr) =>
+          getEls(tr, 'tc').map(tc =>
+            getEls(tc, 'p')
+              .map(p => getEls(p, 't').map(t => t.textContent || '').join(''))
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim()
+          );
+
+        const headers = readCells(rows[0]);
+        let noIdx = -1;
+        let keyIdx = -1;
+
+        headers.forEach((h, i) => {
+          const norm = h.toLowerCase().replace(/[^a-z]/g, '');
+          if (noIdx === -1 && (norm === 'no' || norm === 'nomor' || norm === 'nosoal')) noIdx = i;
+          if (keyIdx === -1 && (norm.includes('jawaban') || norm.includes('kunci') || norm === 'key')) keyIdx = i;
+        });
+
+        if (noIdx === -1 || keyIdx === -1) return;
+
+        for (let r = 1; r < rows.length; r++) {
+          const cells = readCells(rows[r]);
+          if (cells.length <= Math.max(noIdx, keyIdx)) continue;
+          const noMatch = cells[noIdx].match(/\d+/);
+          const keyMatch = cells[keyIdx].toUpperCase().match(/\b([A-F])\b/);
+          if (noMatch && keyMatch) {
+            answerMap[parseInt(noMatch[0], 10)] = keyMatch[1];
+          }
+        }
+      });
+
+      return answerMap;
+    }
+
+    function pickKeyFromOptionFlags(opts) {
+      if (detectRed.checked) {
+        const idx = opts.findIndex(o => o.isMostlyRed || o.hasRed);
+        if (idx !== -1) return opts[idx].letter || OPTION_KEYS[idx];
+      }
+      if (detectHighlight.checked) {
+        const idx = opts.findIndex(o => o.isMostlyHighlight || o.hasHighlight);
+        if (idx !== -1) return opts[idx].letter || OPTION_KEYS[idx];
+      }
+      if (detectBold.checked) {
+        const boldOpts = opts.filter(o => o.isMostlyBold);
+        if (boldOpts.length === 1) return boldOpts[0].letter || OPTION_KEYS[opts.indexOf(boldOpts[0])];
+      }
+      return '';
+    }
+
+    /* Pemecah opsi yang menyatu dalam satu baris: "A. 3110 gramB. 2990 gramC. ..." */
+    function splitInlineOptions(text) {
+      const cleaned = String(text || '').trim();
+      const matches = [...cleaned.matchAll(/(?:^|(?<=[^\sA-Za-z])|\s|(?<=[a-z0-9]))([A-F])\.\s+/g)];
+      const filtered = [];
+      for (const m of matches) {
+        const letter = m[1];
+        const expected = OPTION_KEYS[filtered.length];
+        if (letter === expected || (filtered.length > 0 && OPTION_KEYS.indexOf(letter) === OPTION_KEYS.indexOf(filtered[filtered.length - 1].letter) + 1)) {
+          filtered.push({ letter, index: m.index, len: m[0].length });
+        } else if (filtered.length === 0 && letter === 'A') {
+          filtered.push({ letter, index: m.index, len: m[0].length });
+        }
+      }
+      if (filtered.length < 2) return null;
+
+      const result = {};
+      for (let i = 0; i < filtered.length; i++) {
+        const start = filtered[i].index + filtered[i].len;
+        const end = i + 1 < filtered.length ? filtered[i + 1].index : cleaned.length;
+        result[filtered[i].letter] = cleaned.slice(start, end).trim();
+      }
+      return result;
+    }
+
+    function isNoiseParagraphUkom(text) {
+      const t = String(text || '').trim();
+      if (!t) return true;
+      if (/^PEMBAHASAN\s+SOAL\s+UKOM$/i.test(t)) return true;
+      if (/^(Pembahasan|Rasional|Strategi(?:\s+Mengerjakan\s+Soal)?|Review|Kompetensi|Domain|Daftar\s+Pustaka|Tips\s+And\s+Trik|STRATEGI\s+MENJAWAB|Data\s+Fokus)\s*[:：]?/i.test(t)) return true;
+      if (/^Leopold\s+[1-4]\s*:/i.test(t) || /^Tinggi\s+fundus\s+uteri/i.test(t)) return true;
+      if (/^(Otonomi|Justice|Fidelity|Beneficien\w*|Non\s*Male\w*|Veracity|Confident)\s*:/i.test(t)) return true;
+      if (/^(Cara\s+pemeriksaan|Rumus\s+McDonald|Tanggal\s+Pemeriksaan|HPHT\s*=)/i.test(t)) return true;
+      return false;
+    }
+
+    /* Format 1: List / Numbering Word */
+    function parseListFormat(paragraphs, tableAnswerMap) {
+      const items = [];
+      let current = null;
+      let qNumId = null;
+
+      const firstNum = paragraphs.find(p => p.hasNumPr && p.text);
+      if (firstNum) qNumId = firstNum.numId;
+
+      const flush = () => {
+        if (!current) return;
+        const qNum = items.length + 1;
+        const kunci = tableAnswerMap[qNum] || pickKeyFromOptionFlags(current.opts);
+        items.push({
+          soal: current.soal.trim(),
+          kunci,
+          A: current.opts[0] ? current.opts[0].text : '',
+          B: current.opts[1] ? current.opts[1].text : '',
+          C: current.opts[2] ? current.opts[2].text : '',
+          D: current.opts[3] ? current.opts[3].text : '',
+          E: current.opts[4] ? current.opts[4].text : '',
+          F: current.opts[5] ? current.opts[5].text : ''
+        });
+        current = null;
+      };
+
+      for (const p of paragraphs) {
+        if (!p.text) continue;
+        if (p.hasNumPr) {
+          const isSub = (p.ilvl !== null && p.ilvl > 0) || /Letter/i.test(p.numFmt) || (qNumId && p.numId !== qNumId);
+          if (!isSub) {
+            flush();
+            current = { soal: p.text, opts: [] };
+          } else {
+            if (!current) current = { soal: '', opts: [] };
+            if (current.opts.length < 6) {
+              current.opts.push({ letter: OPTION_KEYS[current.opts.length], ...p });
+            }
+          }
+        } else if (current) {
+          if (current.opts.length > 0) {
+            const last = current.opts[current.opts.length - 1];
+            last.text += ' ' + p.text;
+            if (p.hasRed) last.hasRed = true;
+            if (p.hasHighlight) last.hasHighlight = true;
+          } else {
+            current.soal += ' ' + p.text;
+          }
+        } else {
+          current = { soal: p.text, opts: [] };
+        }
+      }
+      flush();
+      return items.filter(q => q.soal || q.A);
+    }
+
+    /* Format 2: Kasus Vignette + Tabel Kunci Jawaban (<w:tbl>) */
+    function parseVignetteFormat(paragraphs, tableAnswerMap) {
+      const items = [];
+      let current = null;
+      let stopped = false;
+
+      const soalMarker = /^\s*Soal\s+(\d+)\s*[:.\-]?\s*(.*)$/i;
+      const numMarker = /^\s*(\d+)[.)]\s+(.+)$/;
+      const optMarker = /^\s*([A-Fa-f])[.)]\s+(.+)$/;
+
+      const flush = () => {
+        if (!current) return;
+        const qNum = current.number || (items.length + 1);
+        const kunci = tableAnswerMap[qNum] || pickKeyFromOptionFlags(current.rawOpts);
+        items.push({
+          soal: current.soal.trim(),
+          kunci,
+          A: current.opts.A || '',
+          B: current.opts.B || '',
+          C: current.opts.C || '',
+          D: current.opts.D || '',
+          E: current.opts.E || '',
+          F: current.opts.F || ''
+        });
+        current = null;
+      };
+
+      for (const p of paragraphs) {
+        if (!p.text) continue;
+        if (/^[B-Z]\.\s*(Kunci\s+Jawaban|Ringkasan|Pembahasan)/i.test(p.text) || /^Catatan\s+akademik/i.test(p.text)) {
+          flush();
+          stopped = true;
+          continue;
+        }
+        if (stopped) continue;
+        if (/^[A-Z]\.\s*(Soal\s+Kasus|Kunci\s+Jawaban|Ringkasan|Pembahasan)/i.test(p.text)) continue;
+
+        const mSoal = p.text.match(soalMarker);
+        if (mSoal) {
+          flush();
+          current = { number: parseInt(mSoal[1], 10), soal: mSoal[2] || '', opts: {}, rawOpts: [], lastOpt: null };
+          continue;
+        }
+
+        const inlineOpts = splitInlineOptions(p.text);
+        if (inlineOpts && current && !current.lastOpt) {
+          OPTION_KEYS.forEach(k => {
+            if (inlineOpts[k]) current.opts[k] = inlineOpts[k];
+          });
+          current.lastOpt = 'E';
+          continue;
+        }
+
+        const mOpt = p.text.match(optMarker);
+        if (mOpt && current) {
+          const letter = mOpt[1].toUpperCase();
+          current.opts[letter] = mOpt[2].trim();
+          current.lastOpt = letter;
+          current.rawOpts.push({ letter, ...p });
+          continue;
+        }
+
+        const mNum = p.text.match(numMarker);
+        if (mNum && (!current || current.lastOpt !== null)) {
+          flush();
+          current = { number: parseInt(mNum[1], 10), soal: mNum[2].trim(), opts: {}, rawOpts: [], lastOpt: null };
+          continue;
+        }
+
+        if (current) {
+          if (current.lastOpt) {
+            current.opts[current.lastOpt] += ' ' + p.text;
+          } else {
+            current.soal = current.soal ? `${current.soal}\n${p.text}` : p.text;
+          }
+        }
+      }
+      flush();
+      return items;
+    }
+
+    /* Format 3: UKOM / Pembahasan Inline */
+    function parseUkomInlineFormat(paragraphs) {
+      const items = [];
+      let current = null;
+
+      const flush = () => {
+        if (!current) return;
+        const soalClean = (current.soal || '').trim();
+        const hasAnyOpt = OPTION_KEYS.some(k => Boolean((current.opts[k] || '').trim()));
+        if (!soalClean && !hasAnyOpt) {
+          current = null;
+          return;
+        }
+
+        let kunci = (current.kunci || '').toUpperCase();
+        if (!kunci && current.rawAnswerText) {
+          const ansNorm = current.rawAnswerText.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
+          for (const k of OPTION_KEYS) {
+            const optNorm = (current.opts[k] || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
+            if (optNorm && ansNorm && (optNorm.includes(ansNorm) || ansNorm.includes(optNorm))) {
+              kunci = k;
+              break;
+            }
+          }
+        }
+
+        const note = (!isValidKey(kunci) && current.hasDrawing)
+          ? 'Gambar terdeteksi — cek kunci'
+          : '';
+
+        items.push({
+          soal: soalClean,
+          kunci: isValidKey(kunci) ? kunci : '',
+          A: (current.opts.A || '').trim(),
+          B: (current.opts.B || '').trim(),
+          C: (current.opts.C || '').trim(),
+          D: (current.opts.D || '').trim(),
+          E: (current.opts.E || '').trim(),
+          F: (current.opts.F || '').trim(),
+          note
+        });
+        current = null;
+      };
+
+      for (const p of paragraphs) {
+        const text = p.text;
+
+        if (!text && p.hasDrawing) {
+          if (current && !current.kunci) {
+            current.hasDrawing = true;
+            current.inNoise = true;
+          }
+          continue;
+        }
+        if (!text) continue;
+
+        if (isNoiseParagraphUkom(text)) {
+          if (current) current.inNoise = true;
+          continue;
+        }
+
+        const ansMatch = text.match(/^Jawaban(?:nya)?\s*[:：]\s*(.+)$/i);
+        if (ansMatch) {
+          if (!current) continue;
+          const payload = ansMatch[1].trim();
+          const letterMatch = payload.match(/^([A-Fa-f])[.)\s]/);
+          if (letterMatch) {
+            current.kunci = letterMatch[1].toUpperCase();
+          } else {
+            current.rawAnswerText = payload;
+          }
+          current.inNoise = true;
+          continue;
+        }
+
+        const inlineOpts = splitInlineOptions(text);
+        if (inlineOpts && current && !current.inNoise) {
+          OPTION_KEYS.forEach(k => {
+            if (inlineOpts[k]) current.opts[k] = inlineOpts[k];
+          });
+          current.optIndex = 4;
+          continue;
+        }
+
+        const prefixOpt = text.match(/^([A-Fa-f])[.)]\s+(.+)$/);
+        if (prefixOpt && current && !current.inNoise) {
+          const k = prefixOpt[1].toUpperCase();
+          current.opts[k] = prefixOpt[2].trim();
+          current.optIndex = OPTION_KEYS.indexOf(k);
+          continue;
+        }
+
+        const hasFullOptions = Boolean(current && current.opts.A && current.opts.B && current.opts.C);
+        const startsNewQuestion =
+          !current ||
+          (current.inNoise && (/\?/.test(text) || text.length > 55)) ||
+          (hasFullOptions && (current.kunci || current.rawAnswerText || current.hasDrawing) && text.length > 40);
+
+        if (startsNewQuestion) {
+          flush();
+          current = {
+            soal: text,
+            opts: { A: '', B: '', C: '', D: '', E: '', F: '' },
+            optIndex: -1,
+            kunci: '',
+            rawAnswerText: '',
+            inNoise: false,
+            hasDrawing: Boolean(p.hasDrawing)
+          };
+          continue;
+        }
+
+        if (!current.inNoise) {
+          if (current.optIndex === -1 && !/\?/.test(current.soal) && text.length < 110 && !current.opts.A) {
+            current.soal += '\n' + text;
+          } else {
+            const nextIdx = current.optIndex + 1;
+            if (nextIdx >= 0 && nextIdx < OPTION_KEYS.length) {
+              const k = OPTION_KEYS[nextIdx];
+              current.opts[k] = text;
+              current.optIndex = nextIdx;
+            }
+          }
+        }
+      }
+
+      flush();
+      return items;
+    }
+
+    async function handleDocxFile(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.docx')) {
+        showStatus('Format file tidak didukung. Mohon unggah file Word berekstensi <strong>.docx</strong>.', 'error');
+        showToast('Hanya mendukung file .docx', 'error');
+        return;
+      }
+
+      if (typeof window.JSZip === 'undefined') {
+        showStatus('Library <strong>JSZip</strong> belum berhasil dimuat (cek koneksi internet). Anda tetap dapat mencoba 3 tombol <strong>Muat Contoh</strong> atau mengetik manual.', 'warning');
+        showToast('JSZip tidak tersedia', 'warning');
+        return;
+      }
+
+      fileNameBadge.textContent = `File: ${file.name}`;
+      fileNameBadge.classList.remove('hidden');
+      formatBadge.classList.add('hidden');
+      showStatus(`Memproses <strong>${escapeHtml(file.name)}</strong>...`, 'info');
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const zip = await JSZip.loadAsync(buffer);
+        const docXmlFile = zip.file('word/document.xml');
+        if (!docXmlFile) throw new Error('word/document.xml tidak ditemukan di dalam file .docx.');
+
+        const docXmlText = await docXmlFile.async('text');
+        const numXmlFile = zip.file('word/numbering.xml');
+        const numXmlText = numXmlFile ? await numXmlFile.async('text') : '';
+        const numberingMap = parseNumberingMap(numXmlText);
+
+        const xmlDoc = new DOMParser().parseFromString(docXmlText, 'application/xml');
+        const tableAnswerMap = extractAnswerKeyFromTables(xmlDoc);
+
+        const bodyEl = getEls(xmlDoc, 'body')[0] || xmlDoc.documentElement;
+        const paragraphs = [];
+        for (const node of bodyEl.childNodes) {
+          if (node.nodeType === 1 && node.localName === 'p') {
+            paragraphs.push(extractParagraphInfo(node, numberingMap));
+          }
+        }
+
+        const hasTableKeys = Object.keys(tableAnswerMap).length > 0;
+        const hasSoalMarker = paragraphs.some(p => /^\s*Soal\s+\d+/i.test(p.text));
+        const hasNumbering = paragraphs.some(p => p.hasNumPr);
+        const hasUkomAnswer = paragraphs.some(p => /^Jawaban(?:nya)?\s*[:：]/i.test(p.text));
+
+        let extracted = [];
+        let formatLabel = '';
+        const mode = parserMode.value;
+
+        if (mode === 'ukom' || (mode === 'auto' && hasUkomAnswer && !hasNumbering)) {
+          extracted = parseUkomInlineFormat(paragraphs);
+          formatLabel = 'Format 3: UKOM / Pembahasan Inline';
+        } else if (mode === 'vignette' || (mode === 'auto' && (hasSoalMarker || (hasTableKeys && !hasNumbering)))) {
+          extracted = parseVignetteFormat(paragraphs, tableAnswerMap);
+          formatLabel = hasTableKeys
+            ? 'Format 2: Vignette + Tabel Kunci Jawaban'
+            : 'Format 2: Vignette / Teks Manual';
+        } else if (mode === 'list' || (mode === 'auto' && hasNumbering)) {
+          extracted = parseListFormat(paragraphs, tableAnswerMap);
+          formatLabel = 'Format 1: List / Numbering Otomatis';
+        } else {
+          extracted = parseVignetteFormat(paragraphs, tableAnswerMap);
+          formatLabel = 'Format Teks Manual (1. / A.)';
+        }
+
+        if (extracted.length === 0) {
+          showStatus('Tidak ada soal yang terdeteksi di dalam dokumen ini. Coba ganti <strong>Mode Parser</strong>.', 'warning');
+          showToast('Tidak ada soal ditemukan', 'warning');
+          return;
+        }
+
+        questions = extracted;
+        formatBadge.textContent = formatLabel;
+        formatBadge.classList.remove('hidden');
+        renderTable();
+
+        const missing = questions.filter(q => !isValidKey(q.kunci)).length;
+        if (missing > 0) {
+          showStatus(`Berhasil memuat <strong>${questions.length} soal</strong> (${formatLabel}). <strong>${missing} soal perlu dicek</strong> kuncinya.`, 'warning');
+        } else {
+          showStatus(`Berhasil memuat <strong>${questions.length} soal</strong> (${formatLabel}) lengkap dengan semua kunci jawaban!`, 'success');
+        }
+        showToast(`${questions.length} soal berhasil diekstrak!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showStatus(`Gagal membaca file: ${escapeHtml(err.message)}`, 'error');
+        showToast('Gagal memproses file .docx', 'error');
+      }
+    }
+
+    /* =====================================================================
+       EXPORT EXCEL (.XLSX) & FALLBACK CSV (.CSV BOM UTF-8)
+       ===================================================================== */
+    function buildRowsArray() {
+      const data = [EXCEL_HEADERS];
+      questions.forEach((q, idx) => {
+        data.push([
+          idx + 1,
+          q.soal || '',
+          (q.kunci || '').toUpperCase(),
+          q.A || '',
+          q.B || '',
+          q.C || '',
+          q.D || '',
+          q.E || '',
+          q.F || ''
+        ]);
+      });
+      return data;
+    }
+
+    function exportToCsv(fallbackNotice = false) {
+      if (questions.length === 0) return;
+      const rows = buildRowsArray();
+      const csvContent = '\uFEFF' + rows
+        .map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+        .join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Template_Soal_Pilihan_Hasil.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      const msg = fallbackNotice
+        ? 'Library SheetJS gagal dimuat, otomatis diunduh sebagai <strong>Template_Soal_Pilihan_Hasil.csv</strong> (BOM UTF-8).'
+        : 'File <strong>Template_Soal_Pilihan_Hasil.csv</strong> berhasil diunduh!';
+      showStatus(msg, fallbackNotice ? 'warning' : 'success');
+      showToast('File CSV berhasil diunduh!', 'success');
+    }
+
+    function exportToExcel() {
+      if (questions.length === 0) return;
+      if (typeof window.XLSX === 'undefined') {
+        exportToCsv(true);
+        return;
+      }
+
+      const data = buildRowsArray();
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      ws['!cols'] = [
+        { wch: 6 },
+        { wch: 55 },
+        { wch: 22 },
+        { wch: 28 },
+        { wch: 28 },
+        { wch: 28 },
+        { wch: 28 },
+        { wch: 28 },
+        { wch: 28 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'Worksheet');
+      XLSX.writeFile(wb, 'Template_Soal_Pilihan_Hasil.xlsx');
+
+      showStatus(`File <strong>Template_Soal_Pilihan_Hasil.xlsx</strong> berhasil diunduh (Sheet: <code>Worksheet</code>, ${questions.length} soal).`, 'success');
+      showToast('Template Excel (.xlsx) berhasil diunduh!', 'success');
+    }
+
+    /* =====================================================================
+       EVENT LISTENERS
+       ===================================================================== */
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleDocxFile(e.target.files[0]);
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('active');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('active');
+      });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files[0]) {
+        handleDocxFile(files[0]);
+      }
+    });
+
+    btnSampleSuteki.addEventListener('click', () => {
+      questions = SAMPLE_SUTEKI.map(q => ({ ...q }));
+      filterNeedCheck.checked = false;
+      fileNameBadge.textContent = 'Contoh: Contoh Soal Untuk LMS_SUTEKI (1).docx';
+      fileNameBadge.classList.remove('hidden');
+      formatBadge.textContent = 'Format 1: List / Numbering + Teks Merah';
+      formatBadge.classList.remove('hidden');
+      renderTable();
+      showStatus('Berhasil memuat <strong>10 contoh soal LMS Suteki</strong> (kunci: A, B, A, B, D, A, D, B, C, B).', 'success');
+      showToast('10 contoh soal Suteki dimuat!', 'success');
+    });
+
+    btnSampleGcs.addEventListener('click', () => {
+      questions = SAMPLE_GCS.map(q => ({ ...q }));
+      filterNeedCheck.checked = false;
+      fileNameBadge.textContent = 'Contoh: soal gcs (1).docx';
+      fileNameBadge.classList.remove('hidden');
+      formatBadge.textContent = 'Format 2: Vignette + Tabel Kunci Jawaban';
+      formatBadge.classList.remove('hidden');
+      renderTable();
+      showStatus('Berhasil memuat <strong>5 contoh soal kasus GCS Vignette</strong> (kunci: A, B, C, D, C).', 'success');
+      showToast('5 contoh soal GCS Vignette dimuat!', 'success');
+    });
+
+    btnSampleUkom.addEventListener('click', () => {
+      questions = SAMPLE_UKOM.map(q => ({ ...q }));
+      filterNeedCheck.checked = false;
+      fileNameBadge.textContent = 'Contoh: PEMBAHASAN SOAL KOMPREHENSIF MATERNITAS v2 (1).docx';
+      fileNameBadge.classList.remove('hidden');
+      formatBadge.textContent = 'Format 3: UKOM / Pembahasan Inline';
+      formatBadge.classList.remove('hidden');
+      renderTable();
+      showStatus('Berhasil memuat <strong>5 contoh soal Maternitas UKOM</strong>. <strong>1 soal bergambar perlu dicek</strong> kuncinya.', 'warning');
+      showToast('5 contoh soal Maternitas UKOM dimuat!', 'info');
+    });
+
+    btnAddRow.addEventListener('click', () => {
+      questions.push({ soal: '', kunci: '', A: '', B: '', C: '', D: '', E: '', F: '' });
+      renderTable();
+      showToast('1 baris soal kosong ditambahkan.', 'info');
+    });
+
+    btnClearAll.addEventListener('click', () => {
+      if (questions.length === 0) return;
+      confirmModal.classList.remove('hidden');
+    });
+
+    btnCancelClear.addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+    });
+
+    btnConfirmClear.addEventListener('click', () => {
+      questions = [];
+      filterNeedCheck.checked = false;
+      fileNameBadge.classList.add('hidden');
+      formatBadge.classList.add('hidden');
+      confirmModal.classList.add('hidden');
+      renderTable();
+      showStatus('Semua data soal telah dibersihkan.', 'info');
+      showToast('Tabel dibersihkan.', 'info');
+    });
+
+    btnExportExcel.addEventListener('click', exportToExcel);
+    btnExportCsv.addEventListener('click', () => exportToCsv(false));
+
+    // Inisialisasi awal
+    renderTable();
+  </script>
+</body>
+</html>
